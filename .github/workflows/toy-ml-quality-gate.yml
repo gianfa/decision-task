@@ -54,7 +54,7 @@ jobs:
         id: decision
         uses: ./decision-action
         with:
-          decision_file: .decisions/ml-quality-gate.yml
+          decision_file: toy-ml-risk-demo/.decisions/ml-quality-gate.yml
           mode: check
           output_dir: .decision-out
           llm_provider: anthropic
