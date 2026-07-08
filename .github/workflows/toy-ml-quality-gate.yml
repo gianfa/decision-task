@@ -1,9 +1,6 @@
 name: ML Quality Gate
 
 on:
-  # push:
-  #   branches:
-  #     - feature/*
   pull_request:
     branches:
       - main
@@ -64,8 +61,9 @@ jobs:
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: ${{ steps.decision.outputs.claudecode_prompt }}
-          allowed_tools: ${{ steps.decision.outputs.claudecode_allowed_tools }}
-          max_turns: ${{ steps.decision.outputs.claudecode_max_turns }}
+          claude_args: >-
+            --allowedTools '${{ steps.decision.outputs.claudecode_allowed_tools }}'
+            --max-turns ${{ steps.decision.outputs.claudecode_max_turns }}
 
       - name: Block if critical failures or degraded quality
         if: steps.decision.outputs.action_type == 'exit'
