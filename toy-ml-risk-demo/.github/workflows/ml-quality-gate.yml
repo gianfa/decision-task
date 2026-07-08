@@ -1,0 +1,79 @@
+name: ML Quality Gate
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'data/**'
+      - 'requirements.txt'
+      - '.decisions/**'
+      - '.github/workflows/ml-quality-gate.yml'
+
+jobs:
+  model-quality-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest pyyaml
+
+      - name: Prepare evidence directory
+        run: mkdir -p .decision/evidence
+
+      - name: Run tests and capture output
+        continue-on-error: true
+        run: |
+          pytest tests/ -v 2>&1 | tee .decision/evidence/pytest.log
+
+      - name: Train model and capture output
+        continue-on-error: true
+        run: |
+          python src/train.py 2>&1 | tee .decision/evidence/train.log
+
+      - name: Run Decision Task
+        id: decision
+        uses: ./decision-action
+        with:
+          decision_file: .decisions/ml-quality-gate.yml
+          mode: check
+          output_dir: .decision-out
+          llm_provider: anthropic
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: Auto-fix test if minor failure detected
+        if: steps.decision.outputs.action_type == 'claudecode'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: ${{ steps.decision.outputs.claudecode_prompt }}
+          allowed_tools: ${{ steps.decision.outputs.claudecode_allowed_tools }}
+          max_turns: ${{ steps.decision.outputs.claudecode_max_turns }}
+
+      - name: Block if critical failures or degraded quality
+        if: steps.decision.outputs.action_type == 'exit'
+        run: |
+          echo "${{ steps.decision.outputs.exit_message }}"
+          exit ${{ steps.decision.outputs.exit_code }}
+
+      - name: Report decision to step summary
+        if: always()
+        run: |
+          echo "## ML Quality Gate Decision" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Selected Case:** \`${{ steps.decision.outputs.selected_case }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Action Type:** \`${{ steps.decision.outputs.action_type }}\`" >> $GITHUB_STEP_SUMMARY
+          echo "**Allowed:** ${{ steps.decision.outputs.allowed }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Reason:** ${{ steps.decision.outputs.reason }}" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Decision Details:** [View Decision JSON](.decision-out/decision.json)" >> $GITHUB_STEP_SUMMARY

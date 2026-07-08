@@ -1,0 +1,70 @@
+decision:
+  name: test-failure-triage
+  description: |
+    Decide how to handle test failures based on the error evidence.
+    Routes to three distinct paths: auto-fix typos, escalate regressions,
+    or block if evidence is insufficient.
+
+  sources:
+    - ".decision/evidence/pytest.log"
+    - "src/**/*.py"
+    - "tests/**/*.py"
+
+  on_no_match: block
+  on_multiple_matches: block
+
+  cases:
+    - name: trivial-typo
+      if: |
+        Tests failed because of an obvious typo, naming mismatch,
+        import error, or one-line syntactic mistake.
+        The fix is mechanical and does not require refactoring.
+      then:
+        run:
+          claudecode:
+            prompt: |
+              Fix only the minimal typo causing the failing tests.
+
+              Constraints:
+              - Do not refactor.
+              - Do not change public behavior.
+              - Do not add features.
+              - Do not modify unrelated files.
+              - After the fix, run the relevant tests to confirm they pass.
+            allowed_tools:
+              - Edit
+              - Bash(pytest tests/)
+            max_turns: 3
+            require_diff: true
+            disallowed_paths:
+              - ".github/workflows/**"
+              - "infra/**"
+              - ".env*"
+
+    - name: real-regression
+      if: |
+        Tests failed because implementation behavior changed,
+        a real bug was exposed, or the fix requires non-mechanical changes.
+        This is not a simple typo.
+      then:
+        run:
+          exit:
+            code: 1
+            message: |
+              Real regression detected. This requires human review and judgment.
+              A simple typo fix is not appropriate here.
+
+    - name: insufficient-evidence
+      if: |
+        The available evidence (test logs, source files) is insufficient
+        to safely classify the failure. For example:
+        - The error message is cryptic or from an external dependency.
+        - The failure involves complex test interactions.
+        - The evidence is truncated or incomplete.
+      then:
+        run:
+          exit:
+            code: 1
+            message: |
+              Insufficient evidence to make a safe decision.
+              Manual inspection of the test output and code is required.

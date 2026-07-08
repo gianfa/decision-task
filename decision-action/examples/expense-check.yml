@@ -1,0 +1,42 @@
+decision:
+  name: expense-check
+  description: |
+    Semantic conditional for expense approval workflows.
+    Evaluates expense reports and decides whether to approve automatically
+    or escalate for human review.
+
+  sources:
+    - "expense-report.json"
+    - "audit-rules.md"
+    - "team-budget.yaml"
+
+  on_no_match: block
+  on_multiple_matches: block
+
+  cases:
+    - name: approved-expense
+      if: |
+        The expense is within policy, has proper documentation,
+        and does not require escalation. All conditions are met:
+        - Amount is within team budget
+        - Expense category is pre-approved
+        - All required receipts are attached
+        - No policy violations are evident
+      then:
+        run:
+          continue: {}
+
+    - name: needs-review
+      if: |
+        The expense may be valid but requires human judgment because:
+        - Amount exceeds automatic approval threshold
+        - Category is borderline or unusual
+        - Documentation is incomplete
+        - Or any other reason a human should review it
+      then:
+        run:
+          exit:
+            code: 1
+            message: |
+              Expense requires manual review and approval.
+              Please route to finance team lead.

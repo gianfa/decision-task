@@ -1,0 +1,95 @@
+name: Decision Task
+description: Semantic conditional for GitHub Actions — evaluate user-declared cases and expose the corresponding action
+
+inputs:
+  decision_file:
+    description: 'Path to the decision YAML file'
+    required: true
+
+  mode:
+    description: 'Execution mode: check (enforce) or advisory (report only)'
+    required: false
+    default: 'check'
+
+  output_dir:
+    description: 'Directory to write decision.json and decision.md'
+    required: false
+    default: '.decision-out'
+
+  llm_provider:
+    description: 'LLM provider: none (offline) or anthropic (Claude API)'
+    required: false
+    default: 'anthropic'
+
+outputs:
+  selected_case:
+    description: 'The name of the selected case, or "none" if no match'
+    value: ${{ steps.decision.outputs.selected_case }}
+
+  action_type:
+    description: 'Type of action: continue, exit, or claudecode'
+    value: ${{ steps.decision.outputs.action_type }}
+
+  allowed:
+    description: 'Whether the pipeline is allowed to continue (true/false)'
+    value: ${{ steps.decision.outputs.allowed }}
+
+  blocked:
+    description: 'Whether the pipeline is blocked (true/false)'
+    value: ${{ steps.decision.outputs.blocked }}
+
+  reason:
+    description: 'Short reason for the selected case'
+    value: ${{ steps.decision.outputs.reason }}
+
+  evidence_refs:
+    description: 'JSON array of evidence IDs used in the decision'
+    value: ${{ steps.decision.outputs.evidence_refs }}
+
+  decision_json_path:
+    description: 'Path to decision.json'
+    value: ${{ steps.decision.outputs.decision_json_path }}
+
+  decision_md_path:
+    description: 'Path to decision.md'
+    value: ${{ steps.decision.outputs.decision_md_path }}
+
+  exit_code:
+    description: 'Exit code if action_type is exit'
+    value: ${{ steps.decision.outputs.exit_code }}
+
+  exit_message:
+    description: 'Exit message if action_type is exit'
+    value: ${{ steps.decision.outputs.exit_message }}
+
+  claudecode_prompt:
+    description: 'Prompt if action_type is claudecode'
+    value: ${{ steps.decision.outputs.claudecode_prompt }}
+
+  claudecode_allowed_tools:
+    description: 'JSON array of allowed Claude Code tools'
+    value: ${{ steps.decision.outputs.claudecode_allowed_tools }}
+
+  claudecode_max_turns:
+    description: 'Max turns for Claude Code'
+    value: ${{ steps.decision.outputs.claudecode_max_turns }}
+
+  claudecode_require_diff:
+    description: 'Whether Claude Code must produce a diff'
+    value: ${{ steps.decision.outputs.claudecode_require_diff }}
+
+  claudecode_disallowed_paths:
+    description: 'JSON array of disallowed paths for Claude Code'
+    value: ${{ steps.decision.outputs.claudecode_disallowed_paths }}
+
+runs:
+  using: composite
+  steps:
+    - id: decision
+      run: |
+        python3 "${{ github.action_path }}/src/decision.py" \
+          --decision-file "${{ inputs.decision_file }}" \
+          --mode "${{ inputs.mode }}" \
+          --output-dir "${{ inputs.output_dir }}" \
+          --llm-provider "${{ inputs.llm_provider }}"
+      shell: bash
