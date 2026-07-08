@@ -38,8 +38,13 @@ jobs:
         run: |
           pytest tests/ -v 2>&1 | tee .decision/evidence/pytest.log
 
+      - name: DEBUG| ls
+        continue-on-error: true
+        run: echo "$PWD" && ls -alh
+
       - name: Train model and capture output
         continue-on-error: true
+        working-directory: toy-ml-risk-demo
         run: |
           python src/train.py 2>&1 | tee .decision/evidence/train.log
 
