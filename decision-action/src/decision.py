@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 import uuid
 
+from _config import DEFAULT_ANTHROPIC_MODEL
 
 def log_info(msg):
     """Print info message to stderr."""
@@ -341,7 +342,7 @@ def call_anthropic_api(prompt: str) -> str:
         raise RuntimeError("ANTHROPIC_API_KEY environment variable not set")
 
     model = os.environ.get(
-        "DECISION_ANTHROPIC_MODEL", "claude-3-5-sonnet-20241022"
+        "DECISION_ANTHROPIC_MODEL", DEFAULT_ANTHROPIC_MODEL
     )
 
     payload = json.dumps(
@@ -359,6 +360,7 @@ def call_anthropic_api(prompt: str) -> str:
             "x-api-key": api_key,
             "anthropic-version": "2023-06-01",
             "content-type": "application/json",
+            "accept": "application/json",
         },
     )
 
