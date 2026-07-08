@@ -84,6 +84,17 @@ def load_yaml(path):
         sys.exit(1)
 
 
+def strip_json_fence(text: str) -> str:
+    text = text.strip()
+    if text.startswith("```"):
+        lines = text.splitlines()
+        lines = lines[1:]
+        if lines and lines[-1].strip() == "```":
+            lines = lines[:-1]
+        return "\n".join(lines).strip()
+    return text
+
+
 def collect_git_context():
     """Collect git metadata if available."""
     context = {}
@@ -420,7 +431,11 @@ Git context:
 Evidence:
 {evidence_json}
 
-Respond with ONLY valid JSON (no markdown, no explanation):
+Response:
+Return ONLY valid JSON.
+Do not wrap it in markdown.
+Do not use ```json fences.
+Do not add explanations.
 
 {{
   "matched_cases": [
@@ -789,7 +804,7 @@ def main():
 
             # Parse JSON response
             try:
-                llm_result = json.loads(response_text)
+                llm_result = json.loads(strip_json_fence(response_text))
             except json.JSONDecodeError as e:
                 log_error(f"Failed to parse LLM response as JSON: {e}")
                 log_error(f"Response: {response_text}")
