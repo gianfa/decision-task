@@ -5,11 +5,11 @@ decision:
     Routes based on test results and model training metrics.
 
   sources:
-    - ".decision/evidence/pytest.log"
-    - ".decision/evidence/train.log"
-    - "src/model.py"
-    - "src/train.py"
-    - "tests/test_model.py"
+    - "toy-ml-risk-demo/.decision/evidence/pytest.log"
+    - "toy-ml-risk-demo/.decision/evidence/train.log"
+    - "toy-ml-risk-demo/src/model.py"
+    - "toy-ml-risk-demo/src/train.py"
+    - "toy-ml-risk-demo/tests/test_model.py"
 
   on_no_match: block
   on_multiple_matches: block
