@@ -6,6 +6,12 @@ on:
       - main
       - develop
 
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  id-token: write
+
 jobs:
   model-quality-check:
     runs-on: ubuntu-latest
