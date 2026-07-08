@@ -1,17 +1,15 @@
 name: ML Quality Gate
 
 on:
-  push:
+  # push:
+  #   branches:
+  #     - feature/*
+  pull_request:
+    paths:
+      - '*'
     branches:
+      - main
       - feature/*
-  # pull_request:
-  #   paths:
-  #     - 'src/**'
-  #     - 'tests/**'
-  #     - 'data/**'
-  #     - 'requirements.txt'
-  #     - '.decisions/**'
-  #     - '.github/workflows/ml-quality-gate.yml'
 
 jobs:
   model-quality-check:
@@ -63,7 +61,7 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
       - name: Auto-fix test if minor failure detected
-        if: steps.decision.outputs.action_type == 'claudecode'
+        if: steps.decision.outputs.action_type == 'claudecode' && github.event_name != 'push'
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
