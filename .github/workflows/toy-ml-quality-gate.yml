@@ -76,15 +76,3 @@ jobs:
         run: |
           echo "${{ steps.decision.outputs.exit_message }}"
           exit ${{ steps.decision.outputs.exit_code }}
-
-      - name: Report decision to step summary
-        if: always()
-        run: |
-          echo "## ML Quality Gate Decision" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Selected Case:** \`${{ steps.decision.outputs.selected_case }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "**Action Type:** \`${{ steps.decision.outputs.action_type }}\`" >> $GITHUB_STEP_SUMMARY
-          echo "**Allowed:** ${{ steps.decision.outputs.allowed }}" >> $GITHUB_STEP_SUMMARY
-          echo "**Reason:** ${{ steps.decision.outputs.reason }}" >> $GITHUB_STEP_SUMMARY
-          echo "" >> $GITHUB_STEP_SUMMARY
-          echo "**Decision Details:** [View Decision JSON](.decision-out/decision.json)" >> $GITHUB_STEP_SUMMARY

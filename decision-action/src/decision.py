@@ -453,6 +453,102 @@ Do not add explanations.
     return prompt
 
 
+def build_github_summary(decision_data: dict, decision_json_path: Path) -> str:
+    """Build a compact GitHub Actions Job Summary."""
+
+    selected_case = decision_data.get("selected_case") or "None"
+    action = decision_data["action"]
+    action_type = action["type"]
+
+    allowed = decision_data["allowed"]
+    blocked = decision_data["blocked"]
+
+    status = "✅ ALLOWED" if allowed else "⛔ BLOCKED"
+
+    reason = decision_data.get("reason", "N/A")
+    matched_cases = decision_data.get("matched_cases", [])
+    evidence_summary = decision_data.get("evidence_summary", {})
+
+    md = f"""# Decision: `{decision_data['name']}`
+
+**Status:** {status}  
+**Selected Case:** `{selected_case}`  
+**Action:** `{action_type}`  
+**Mode:** `{decision_data['mode']}`
+
+<details>
+<summary>Reason</summary>
+
+{reason}
+
+</details>
+"""
+
+    if matched_cases:
+        md += "\n<details>\n<summary>Matched cases</summary>\n\n"
+
+        for mc in matched_cases:
+            md += f"- **{mc.get('name', 'unknown')}**: {mc.get('reason', 'N/A')}\n"
+
+            if mc.get("evidence_refs"):
+                md += f"  - Evidence: {', '.join(mc['evidence_refs'])}\n"
+
+        md += "\n</details>\n"
+
+    md += f"""
+<details>
+<summary>Evidence summary</summary>
+
+- Files considered: {evidence_summary.get('files_considered', 0)}
+- Evidence IDs: {', '.join(evidence_summary.get('evidence_ids', []))}
+- Git available: {evidence_summary.get('git_available', False)}
+- Warnings: {len(evidence_summary.get('warnings', []))}
+
+</details>
+"""
+
+    if action_type == "claudecode":
+        cc = action.get("claudecode", {})
+
+        md += f"""
+<details>
+<summary>Claude Code action</summary>
+
+**Allowed Tools:** `{json.dumps(cc.get('allowed_tools', []))}`  
+**Max Turns:** `{cc.get('max_turns', 'N/A')}`  
+**Require Diff:** `{cc.get('require_diff', False)}`  
+**Disallowed Paths:** `{json.dumps(cc.get('disallowed_paths', []))}`
+
+```text
+{cc.get('prompt', 'N/A')}
+```
+
+</details>
+"""
+
+    if action_type == "exit":
+        exit_info = action.get("exit", {})
+
+        md += f"""
+<details>
+<summary>Exit action</summary>
+
+**Exit Code:** `{exit_info.get('code', 'N/A')}`  
+**Message:** {exit_info.get('message', 'N/A')}
+
+</details>
+"""
+
+    md += f"""
+
+---
+
+Full report written to `{decision_json_path}`.
+"""
+
+    return md
+
+
 def validate_llm_result(
     result: dict, config: dict, evidence: list
 ) -> tuple[bool, str]:
@@ -666,11 +762,8 @@ def write_outputs(decision_data: dict, output_dir: str) -> None:
     markdown = f"""# Decision Report: {decision_data['name']}
 
 **Selected Case:** `{decision_data['selected_case'] or 'None'}`
-
 **Allowed:** {decision_data['allowed']}
-
 **Blocked:** {decision_data['blocked']}
-
 **Mode:** {decision_data['mode']}
 
 ## Reason
@@ -702,11 +795,8 @@ def write_outputs(decision_data: dict, output_dir: str) -> None:
 ```
 
 **Allowed Tools:** {json.dumps(cc_info.get('allowed_tools', []))}
-
 **Max Turns:** {cc_info.get('max_turns', 'N/A')}
-
 **Require Diff:** {cc_info.get('require_diff', False)}
-
 **Disallowed Paths:** {json.dumps(cc_info.get('disallowed_paths', []))}
 
 """
@@ -731,11 +821,12 @@ def write_outputs(decision_data: dict, output_dir: str) -> None:
         f.write(markdown)
     log_info(f"Wrote decision.md to {decision_md_path}")
 
-    # Append to GitHub step summary if available
+    summary_markdown = build_github_summary(decision_data, decision_json_path)
+
     if "GITHUB_STEP_SUMMARY" in os.environ:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
-            f.write("\n" + markdown + "\n")
-        log_info("Appended decision to GitHub step summary")
+            f.write("\n" + summary_markdown + "\n")
+        log_info("Appended compact decision to GitHub step summary")
 
     return decision_json_path, decision_md_path
 
