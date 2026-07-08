@@ -35,6 +35,7 @@ jobs:
         run: mkdir -p .decision/evidence
 
       - name: Run tests and capture output
+        working-directory: toy-ml-risk-demo
         continue-on-error: true
         run: |
           pytest tests/ -v 2>&1 | tee .decision/evidence/pytest.log
@@ -47,7 +48,7 @@ jobs:
         continue-on-error: true
         working-directory: toy-ml-risk-demo
         run: |
-          python src/train.py 2>&1 | tee .decision/evidence/train.log
+          python src/train.py
 
       - name: Run Decision Task
         id: decision
