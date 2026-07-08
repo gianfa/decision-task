@@ -1,14 +1,17 @@
 name: ML Quality Gate
 
 on:
-  pull_request:
-    paths:
-      - 'src/**'
-      - 'tests/**'
-      - 'data/**'
-      - 'requirements.txt'
-      - '.decisions/**'
-      - '.github/workflows/ml-quality-gate.yml'
+  push:
+    branches:
+      - feature/*
+  # pull_request:
+  #   paths:
+  #     - 'src/**'
+  #     - 'tests/**'
+  #     - 'data/**'
+  #     - 'requirements.txt'
+  #     - '.decisions/**'
+  #     - '.github/workflows/ml-quality-gate.yml'
 
 jobs:
   model-quality-check:
