@@ -34,13 +34,13 @@ jobs:
 
       - name: Verify decision.py syntax
         run: |
-          python3 -m py_compile decision-action/src/decision.py
+          python3 -m py_compile src/decision.py
 
       - name: Verify action.yml
         run: |
           python3 -c "
           import yaml
-          with open('decision-action/action.yml') as f:
+          with open('action.yml') as f:
             data = yaml.safe_load(f)
             assert data.get('name'), 'action.yml missing name'
             assert data.get('runs'), 'action.yml missing runs'

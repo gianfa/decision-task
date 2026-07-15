@@ -7,11 +7,11 @@ decision:
   max_evidence_chars: 60000
 
   sources:
-    - "decision-action/examples/ml-quality-gate/.decision/evidence/pytest.log"
-    - "decision-action/examples/ml-quality-gate/.decision/evidence/train.log"
-    - "decision-action/examples/ml-quality-gate/src/model.py"
-    - "decision-action/examples/ml-quality-gate/src/train.py"
-    - "decision-action/examples/ml-quality-gate/tests/test_model.py"
+    - "examples/ml-quality-gate/.decision/evidence/pytest.log"
+    - "examples/ml-quality-gate/.decision/evidence/train.log"
+    - "examples/ml-quality-gate/src/model.py"
+    - "examples/ml-quality-gate/src/train.py"
+    - "examples/ml-quality-gate/tests/test_model.py"
 
   on_no_match: block
   on_multiple_matches: block
