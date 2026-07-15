@@ -1,0 +1,74 @@
+name: ML Quality Gate
+
+on:
+  push:
+    branches: [main, feature/**]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+  id-token: write
+
+jobs:
+  model-quality-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        working-directory: decision-action/examples/ml-quality-gate
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pytest pyyaml
+
+      - name: Prepare evidence directory
+        working-directory: decision-action/examples/ml-quality-gate
+        run: mkdir -p .decision/evidence
+
+      - name: Run tests and capture output
+        working-directory: decision-action/examples/ml-quality-gate
+        continue-on-error: true
+        run: |
+          pytest tests/ -v 2>&1 | tee .decision/evidence/pytest.log
+
+      - name: Train model and capture output
+        continue-on-error: true
+        working-directory: decision-action/examples/ml-quality-gate
+        run: |
+          python src/train.py 2>&1 | tee .decision/evidence/train.log
+
+      - name: "Decision: is the ML pipeline Healthy?"
+        id: decision
+        uses: ./decision-action
+        with:
+          decision_file: decision-action/examples/ml-quality-gate/.decisions/ml-quality-gate.yml
+          mode: check
+          output_dir: .decision-out
+          llm_provider: anthropic
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: Auto-fix test if minor failure detected
+        if: steps.decision.outputs.action_type == 'claudecode' && github.event_name != 'push'
+        uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: ${{ steps.decision.outputs.claudecode_prompt }}
+          claude_args: >-
+            --allowedTools '${{ steps.decision.outputs.claudecode_allowed_tools }}'
+            --max-turns ${{ steps.decision.outputs.claudecode_max_turns }}
+
+      - name: Block if critical failures or degraded quality
+        if: steps.decision.outputs.action_type == 'exit'
+        run: |
+          echo "${{ steps.decision.outputs.exit_message }}"
+          exit ${{ steps.decision.outputs.exit_code }}
