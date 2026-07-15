@@ -2,7 +2,7 @@ name: ML Quality Gate
 
 on:
   push:
-    branches: [main, feature/**]
+    branches: [main, feature/**, chore/**]
   pull_request:
     branches: [main, develop]
 
