@@ -1,0 +1,94 @@
+decision:
+  name: ml-quality-gate
+  description: |
+    Semantic decision gate for ML model quality and test health.
+    Routes based on test results and model training metrics.
+
+  max_evidence_chars: 60000
+
+  sources:
+    - "decision-action/examples/ml-quality-gate/.decision/evidence/pytest.log"
+    - "decision-action/examples/ml-quality-gate/.decision/evidence/train.log"
+    - "decision-action/examples/ml-quality-gate/src/model.py"
+    - "decision-action/examples/ml-quality-gate/src/train.py"
+    - "decision-action/examples/ml-quality-gate/tests/test_model.py"
+
+  on_no_match: block
+  on_multiple_matches: block
+
+  cases:
+    - name: healthy-pipeline
+      if: |
+        All tests pass (no failures, no errors),
+        model training completed successfully,
+        and model R² score is strong (>= 0.95).
+      then:
+        run:
+          continue: {}
+
+    - name: minor-test-failure
+      if: |
+        Exactly one test fails with an obvious error:
+        - AttributeError (typo in test assertion)
+        - NameError (undefined variable)
+        - ImportError (missing module)
+        - Simple assertion mismatch (expected vs actual)
+        The failure is mechanical and doesn't indicate a logic bug in the model.
+      then:
+        run:
+          claudecode:
+            prompt: |
+              Fix the failing test. The failure is a typo, naming error, or import issue, not a logic problem.
+
+              Constraints:
+              - Do not change the test's intent or assertions about model behavior.
+              - Do not modify model.py or train.py.
+              - Only fix the test code itself.
+              - After the fix, run pytest to confirm it passes.
+            allowed_tools:
+              - Edit
+              - Bash(pytest tests/)
+            max_turns: 3
+            require_diff: true
+            disallowed_paths:
+              - ".github/**"
+              - ".env*"
+              - "data/**"
+
+    - name: model-quality-degraded
+      if: |
+        All tests pass, but the model R² score is below the acceptable threshold (< 0.95).
+        This indicates the model quality has degraded, likely due to changes in data,
+        features, or hyperparameters. The model is not ready for deployment.
+      then:
+        run:
+          exit:
+            code: 1
+            message: |
+              Model quality degraded: R² score below threshold (< 0.95).
+              Investigate data quality, feature engineering, or hyperparameter tuning.
+
+    - name: critical-failures
+      if: |
+        Multiple tests fail (2 or more), or the model training
+        failed to complete, or the R² score is critically low (< 0.50).
+        These are signs of real regressions, not typos.
+      then:
+        run:
+          exit:
+            code: 1
+            message: |
+              Critical failures detected: multiple test failures or critically low model quality.
+              This requires human investigation. Do not merge without review.
+
+    - name: default
+      if: |
+        Insufficient evidence to classify the situation, or the case classification is ambiguous.
+        This is a safe fallback for offline mode or when evidence is incomplete.
+      then:
+        run:
+          exit:
+            code: 1
+            message: |
+              Decision inconclusive: insufficient evidence or ambiguous classification.
+              Review test results and model metrics manually.

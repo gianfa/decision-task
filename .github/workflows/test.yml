@@ -1,0 +1,48 @@
+name: Test Decision Task
+
+on:
+  push:
+    branches: [main, feature/**]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Run Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          pip install pyyaml
+
+      - name: Run core tests
+        run: |
+          cd decision-action
+          python3 tests/test_core.py
+
+      - name: Run provider tests
+        run: |
+          cd decision-action
+          python3 tests/test_providers.py
+
+      - name: Verify decision.py syntax
+        run: |
+          python3 -m py_compile decision-action/src/decision.py
+
+      - name: Verify action.yml
+        run: |
+          python3 -c "
+          import yaml
+          with open('decision-action/action.yml') as f:
+            data = yaml.safe_load(f)
+            assert data.get('name'), 'action.yml missing name'
+            assert data.get('runs'), 'action.yml missing runs'
+          print('✓ action.yml is valid')
+          "

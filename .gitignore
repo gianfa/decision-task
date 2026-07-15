@@ -1,3 +1,9 @@
+CLAUDE.md
+TODO.md
+.DS_Store
+.decision-out
+
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]
