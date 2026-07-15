@@ -5,13 +5,7 @@
       "package-name": "decision-task",
       "changelog-path": "CHANGELOG.md",
       "include-component-in-tag": false,
-      "bump-minor-pre-major": true,
-      "extra-files": [
-        {
-          "type": "generic",
-          "path": "version.txt"
-        }
-      ]
+      "bump-minor-pre-major": true
     }
   }
 }
