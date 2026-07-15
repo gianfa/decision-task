@@ -2,7 +2,7 @@ name: ML Quality Gate
 
 on:
   push:
-    branches: [main, feature/**]
+    branches: [main, feature/**, chore/**]
   pull_request:
     branches: [main, develop]
 
@@ -25,32 +25,32 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        working-directory: decision-action/examples/ml-quality-gate
+        working-directory: examples/ml-quality-gate
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest pyyaml
 
       - name: Prepare evidence directory
-        working-directory: decision-action/examples/ml-quality-gate
+        working-directory: examples/ml-quality-gate
         run: mkdir -p .decision/evidence
 
       - name: Run tests and capture output
-        working-directory: decision-action/examples/ml-quality-gate
+        working-directory: examples/ml-quality-gate
         continue-on-error: true
         run: |
           pytest tests/ -v 2>&1 | tee .decision/evidence/pytest.log
 
       - name: Train model and capture output
         continue-on-error: true
-        working-directory: decision-action/examples/ml-quality-gate
+        working-directory: examples/ml-quality-gate
         run: |
           python src/train.py 2>&1 | tee .decision/evidence/train.log
 
       - name: "Decision: is the ML pipeline Healthy?"
         id: decision
-        uses: ./decision-action
+        uses: ./ # gianfa/decision-task@v0.1.0
         with:
-          decision_file: decision-action/examples/ml-quality-gate/.decisions/ml-quality-gate.yml
+          decision_file: examples/ml-quality-gate/.decisions/ml-quality-gate.yml
           mode: check
           output_dir: .decision-out
           llm_provider: anthropic

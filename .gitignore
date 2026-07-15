@@ -1,3 +1,4 @@
+*-hidden*
 CLAUDE.md
 TODO.md
 .DS_Store
@@ -222,3 +223,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+.decision-out/
+*.pyc
+.venv/

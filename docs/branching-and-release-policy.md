@@ -157,8 +157,8 @@ Before `v1.0.0`, breaking changes should normally be released as a minor version
 1. Ensure `main` is clean and up to date.
 2. Run the test suite.
 3. Verify at least one real example workflow.
-4. Update `decision-action/version.txt`.
-5. Update `decision-action/CHANGELOG.md`.
+4. Update `version.txt`.
+5. Update `CHANGELOG.md`.
 6. Update documentation if needed.
 7. Commit the release preparation.
 8. Create an annotated Git tag.
@@ -169,11 +169,11 @@ Before `v1.0.0`, breaking changes should normally be released as a minor version
 git checkout main
 git pull
 
-pytest decision-action/tests
+pytest tests
 
-echo "0.1.0" > decision-action/version.txt
+echo "0.1.0" > version.txt
 
-git add decision-action/version.txt decision-action/CHANGELOG.md README.md decision-action/README.md
+git add version.txt CHANGELOG.md README.md README.md
 git commit -m "release: prepare v0.1.0"
 
 git tag -a v0.1.0 -m "v0.1.0"
@@ -184,7 +184,7 @@ git push origin v0.1.0
 
 ## Changelog Policy
 
-Each release should have an entry in `decision-action/CHANGELOG.md`.
+Each release should have an entry in `CHANGELOG.md`.
 
 ## Generated Files
 
