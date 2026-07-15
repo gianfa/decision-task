@@ -2,9 +2,15 @@ name: ML Quality Gate
 
 on:
   push:
-    branches: [main, feature/**, chore/**]
+    branches:
+    - main
+    - feature/**
+    - chore/**
+    - fix/**
   pull_request:
-    branches: [main, develop]
+    branches:
+    - main
+    - feature/**
 
 permissions:
   contents: read
