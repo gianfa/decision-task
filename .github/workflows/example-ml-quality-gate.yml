@@ -57,15 +57,16 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
+      # Now that decision has been taken we can think about the next step
       - name: Auto-fix test if minor failure detected
         if: steps.decision.outputs.action_type == 'claudecode' && github.event_name != 'push'
         uses: anthropics/claude-code-action@v1
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: ${{ steps.decision.outputs.claudecode_prompt }}
-          claude_args: >-
-            --allowedTools '${{ steps.decision.outputs.claudecode_allowed_tools }}'
+          claude_args: |
             --max-turns ${{ steps.decision.outputs.claudecode_max_turns }}
+            --allowedTools "${{ join(fromJSON(steps.decision.outputs.claudecode_allowed_tools), ',') }}"
 
       - name: Block if critical failures or degraded quality
         if: steps.decision.outputs.action_type == 'exit'
