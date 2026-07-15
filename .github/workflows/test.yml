@@ -23,14 +23,10 @@ jobs:
           pip install pyyaml
 
       - name: Run core tests
-        run: |
-          cd decision-action
-          python3 tests/test_core.py
+        run: python3 tests/test_core.py
 
       - name: Run provider tests
-        run: |
-          cd decision-action
-          python3 tests/test_providers.py
+        run: python3 tests/test_providers.py
 
       - name: Verify decision.py syntax
         run: |

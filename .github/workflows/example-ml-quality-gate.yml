@@ -48,7 +48,7 @@ jobs:
 
       - name: "Decision: is the ML pipeline Healthy?"
         id: decision
-        uses: ./decision-action
+        uses: . # gianfa/decision-task@v0.1.0
         with:
           decision_file: examples/ml-quality-gate/.decisions/ml-quality-gate.yml
           mode: check
