@@ -3,14 +3,18 @@ name: ML Quality Gate
 on:
   push:
     branches:
-    - main
-    - feature/**
-    - chore/**
-    - fix/**
+      - main
+      - feature/**
+      - chore/**
+      - fix/**
+    paths-ignore:
+      - '**/*.md'
   pull_request:
     branches:
-    - main
-    - feature/**
+      - main
+      - feature/**
+    paths-ignore:
+      - '**/*.md'
 
 permissions:
   contents: read
