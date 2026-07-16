@@ -1,0 +1,44 @@
+version: 2
+
+updates:
+  - package-ecosystem: "pip"
+    directory: "/examples/ml-quality-gate"
+    schedule:
+      interval: "daily"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Rome"
+
+    open-pull-requests-limit: 5
+
+    labels:
+      - "dependencies"
+
+    commit-message:
+      prefix: "build"
+
+    groups:
+      python-dependencies:
+        patterns:
+          - "*"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "daily"
+      day: "monday"
+      time: "06:30"
+      timezone: "Europe/Rome"
+
+    open-pull-requests-limit: 3
+
+    labels:
+      - "dependencies"
+
+    commit-message:
+      prefix: "ci"
+
+    groups:
+      github-actions:
+        patterns:
+          - "*"
