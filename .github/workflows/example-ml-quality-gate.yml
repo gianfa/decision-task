@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/**
+      - ci/**
       - chore/**
       - fix/**
     paths-ignore:
@@ -13,6 +14,7 @@ on:
     branches:
       - main
       - feature/**
+      - ci/**
     paths-ignore:
       - '**/*.md'
 
