@@ -1,230 +1,236 @@
-# Branching and Release Policy
+# Branching and Versioning Policy
 
-This project uses a simplified trunk-based development workflow.
+This project uses trunk-based development with automated releases via [Google Release Please](https://github.com/googleapis/release-please), following the [SemVer](https://semver.org/).
 
-The goal is to keep development fast, readable, and contributor-friendly without introducing unnecessary release bureaucracy.
-
-- [Branching and Release Policy](#branching-and-release-policy)
-  - [Branching Model](#branching-model)
-  - [Working Branches](#working-branches)
+- [Branching and Versioning Policy](#branching-and-versioning-policy)
+  - [Branching](#branching)
   - [Pull Requests](#pull-requests)
-  - [Commit Style](#commit-style)
+    - [Title](#title)
+    - [Body](#body)
+  - [Commit and PR Types](#commit-and-pr-types)
+    - [Development commits](#development-commits)
+  - [Public Contract](#public-contract)
   - [Versioning](#versioning)
-  - [Version Bump Rules](#version-bump-rules)
   - [Release Process](#release-process)
-  - [Changelog Policy](#changelog-policy)
-  - [Generated Files](#generated-files)
-  - [Main Branch Protection](#main-branch-protection)
-  - [Contributor Policy](#contributor-policy)
-  - [Release Stability](#release-stability)
+  - [Release PR Review](#release-pr-review)
+  - [Changelog](#changelog)
+  - [Major Tags](#major-tags)
+  - [Contributor Checklist](#contributor-checklist)
 
-## Branching Model
+## Branching
 
-The repository has one permanent branch:
+`main` is the only permanent branch and must remain releasable.
 
-```txt
-main
-```
+Create short-lived branches from the latest `main`:
 
-`main` is the canonical development branch and must always remain releasable.
-
-A releasable `main` means:
-
-- tests pass;
-- examples are not knowingly broken;
-- generated files are not committed;
-- documentation is reasonably aligned with the current behavior;
-- the GitHub Action can be used from a pinned version tag.
-
-There is no `develop` branch.
-
-There are no permanent `release/*` or `hotfix/*` branches by default.
-
-## Working Branches
-
-All changes should be developed in short-lived branches created from `main`.
-
-Recommended branch prefixes:
-
-```txt
-feature/<short-name>
+```text
+feat/<short-name>
 fix/<short-name>
 docs/<short-name>
 test/<short-name>
 refactor/<short-name>
 chore/<short-name>
-experiment/<short-name>
 ```
 
-Examples:
+Example:
 
-```txt
-feature/openai-provider
-fix/missing-evidence-files
-docs/decision-schema
-test/provider-contracts
-refactor/config-loading
-chore/remove-generated-files
-experiment/policy-scoring
+```bash
+git switch main
+git pull --ff-only
+git switch -c feat/decision-schema
 ```
 
-Branches should stay small and focused.
+Keep each branch focused on one logical change. Delete it after merging.
 
-A branch should generally contain one logical change.
-
-Experimental branches may be abandoned without merge.
+There are no permanent `develop`, `release/*`, or `hotfix/*` branches.
 
 ## Pull Requests
 
-All non-trivial changes should go through a Pull Request, even when opened by the maintainer.
+All changes must go through a Pull Request.
 
-Pull Requests are used as:
+### Title
 
-- review checkpoints;
-- public project history;
-- contributor discussion threads;
-- release audit trail.
+Because the squash commit is derived from the PR title, PR titles must follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
 
-A Pull Request should include:
-
-- a clear title;
-- a short explanation of the change;
-- relevant tests or a reason why tests are not needed;
-- documentation updates when behavior changes.
-
-Preferred merge strategy:
-
-```txt
-Squash and merge
+```text
+<type>(optional-scope): <description>
 ```
-
-After merge, the source branch should be deleted.
-
-## Commit Style
-
-Use concise conventional-style commit messages.
-
-| Convention | When to use it | Expected project change |
-| ---------- | -------------- | ----------------------- |
-| feat | When introducing a new user-facing feature | **Minor** version bump (e.g. 0.1.0 → 0.2.0) |
-| fix | When correcting a bug | **Patch** version bump (e.g. 0.1.0 → 0.1.1) |
-| docs | Documentation-only changes | No semver change |
-| test | Tests only | No semver change |
-| refactor | Internal restructuring without behavior changes | No semver change |
-| chore | Maintenance, cleanup, tooling | No semver change |
-| ci | CI/CD configuration | No semver change |
-| release | Release preparation | Depends on included changes; a tag is expected |
 
 Examples:
 
-```txt
-feat: add Anthropic provider
-fix: handle empty evidence sources
-docs: clarify decision schema
+```text
+feat: add decision schema validation
+fix(openai): reject undeclared outcomes
+docs: document evidence resolution
 test: add provider contract tests
-refactor: split config parsing
-chore: remove Python cache files
-ci: add pytest workflow
-release: prepare v0.1.0
 ```
 
-Commit history should be useful, but not over-engineered.
+The commit message influences the software release cycle, and therefore the title does as well. For more details, please read [Commit and PR Types](#commit-and-pr-types) section below.
 
-Small imperfect commits are acceptable inside a branch; the final merge should be squashed into a clean commit.
+### Body
+
+A PR must:
+
+- explain what changes and why;
+- include tests for behavioral changes;
+- update documentation when the public contract changes;
+- pass all required CI checks;
+- avoid unrelated refactoring.
+
+Use **Squash and merge**.
+
+## Commit and PR Types
+
+The commit message influences the software release cycle.
+The table below summarizes the expected impact of each commit type.  
+`Type` refers to the conventional commit category, `Meaning` describes the purpose of the change, and `Release effect` indicates how the version is affected according to semantic versioning.
+
+| Type       | Meaning                                         | Release effect          |
+| ---------- | ----------------------------------------------- | ----------------------- |
+| `feat`     | Backward-compatible functionality               | Minor                   |
+| `fix`      | Backward-compatible correction                  | Patch                   |
+| `perf`     | Backward-compatible performance improvement     | Patch                   |
+| `docs`     | Documentation only                              | None                    |
+| `test`     | Tests only                                      | None                    |
+| `refactor` | Internal change without public behavior changes | None                    |
+| `ci`       | CI configuration                                | None                    |
+| `build`    | Build or dependency changes                     | None unless user-facing |
+| `chore`    | Repository maintenance                          | None                    |
+
+Breaking changes must use either:
+
+```text
+feat!: change decision outcome contract
+```
+
+or:
+
+```text
+BREAKING CHANGE: description of the incompatibility
+```
+
+### Development commits
+
+Only the commit that reaches `main` influences the release process.
+
+Since this project uses **Squash and merge** on PR, commits made during development are squashed into a single commit whose message is derived from the Pull Request title. Therefore, intermediate commits are free to evolve during development.
+
+If possible, avoid using release‑relevant conventional commit types (e.g., `feat`, `fix`, etc.) for development‑stage commits to prevent confusion. A better choice during ongoing work is to use `wip` or `chore`.
+
+## Public Contract
+
+Semantic versioning applies to the externally observable contract of the GitHub Action, including:
+
+- inputs and outputs in `action.yml`;
+- `.decisions/*.yml` schema;
+- outcome semantics;
+- evidence resolution rules;
+- provider configuration;
+- generated decision artifacts;
+- failure and fallback behavior.
+
+Internal refactoring does not require a release unless it changes this contract.
 
 ## Versioning
 
-This project follows Semantic Versioning (https://semver.org/).
+Versions follow [Semantic Versioning](https://semver.org/):
 
-Version format:
-
-```txt
+```text
 MAJOR.MINOR.PATCH
 ```
 
-Git tags use a leading `v`.
+Examples:
 
-## Version Bump Rules
+```text
+v0.4.2
+v1.0.0
+v1.1.0
+```
 
-- Patch: compatible fixes.
-- Minor: new features or meaningful behavior changes.
-- Major: breaking changes after `v1.0.0`.
+Rules:
 
-Before `v1.0.0`, breaking changes should normally be released as a minor version and documented in the changelog.
+- **Patch**: compatible bug fix.
+- **Minor**: compatible feature or meaningful new behavior.
+- **Major**: incompatible public-contract change.
+
+Before `v1.0.0`, the API is unstable:
+
+- compatible fixes increment `PATCH`;
+- new features and breaking changes increment `MINOR`;
+- every breaking change must be explicitly documented.
 
 ## Release Process
 
-1. Ensure `main` is clean and up to date.
-2. Run the test suite.
-3. Verify at least one real example workflow.
-4. Update `version.txt`.
-5. Update `CHANGELOG.md`.
-6. Update documentation if needed.
-7. Commit the release preparation.
-8. Create an annotated Git tag.
-9. Push the tag.
-10. Create a GitHub Release.
+Releases are managed by [Release Please](https://github.com/googleapis/release-please).
 
-```bash
-git checkout main
-git pull
+Contributors do not manually edit version metadata, create release commits, or create version tags.
 
-pytest tests
+The process is:
 
-echo "0.1.0" > version.txt
+1. Conventional Commit PRs are merged into `main`.
+2. Release Please creates or updates a release PR.
+3. The release PR contains the version bump and `CHANGELOG.md` update.
+4. A maintainer verifies and merges the release PR.
+5. Automation creates the immutable version tag and GitHub Release.
+6. The major alias tag is updated by the dedicated workflow.
 
-git add version.txt CHANGELOG.md README.md README.md
-git commit -m "release: prepare v0.1.0"
+Example:
 
-git tag -a v0.1.0 -m "v0.1.0"
-
-git push origin main
-git push origin v0.1.0
+```text
+v1.3.2   immutable release tag
+v1       moving major alias
 ```
 
-## Changelog Policy
+Consumers should prefer:
 
-Each release should have an entry in `CHANGELOG.md`.
-
-## Generated Files
-
-Do not commit generated files such as:
-
-```txt
-__pycache__/
-*.pyc
-.pytest_cache/
-.coverage
-dist/
-build/
-*.egg-info/
+```yaml
+uses: gianfa/decision-task@v1
 ```
 
-## Main Branch Protection
+Security-sensitive environments should pin the full commit SHA:
 
-Recommended:
+```yaml
+uses: gianfa/decision-task@<commit-sha>
+```
 
-- Require Pull Requests.
-- Require status checks.
-- Squash merge only.
-- Delete merged branches.
-- Disallow force pushes.
+GitHub documents the recommended version-tag strategy for actions in [Managing custom actions](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/manage-custom-actions).
 
-## Contributor Policy
+## Release PR Review
 
-External contributions are welcome.
+Before merging a release PR, verify:
 
-Keep Pull Requests small, include tests for behavior changes, update documentation, and avoid unnecessary abstractions.
+- required CI checks pass;
+- the proposed version is correct;
+- the changelog describes user-visible changes;
+- breaking changes are clearly marked;
+- examples remain valid;
+- `action.yml` references committed runtime files;
+- the release does not include generated or local files.
 
-## Release Stability
+The release PR must not contain unrelated development changes.
 
-`v1.0.0` requires:
+## Changelog
 
-- stable action inputs;
-- stable action outputs;
-- stable decision schema;
-- documented provider behavior;
-- passing tests;
-- realistic working examples;
-- clear documentation;
-- changelog history.
+`CHANGELOG.md` is generated and maintained by Release Please.
+
+Do not manually add routine entries outside the release PR. Fix incorrect release notes by correcting commit or PR metadata before merging the release.
+
+## Major Tags
+
+Full version tags such as `v1.3.2` must never be moved or overwritten.
+
+Major aliases such as `v1` intentionally move to the latest compatible release.
+
+Updating a major alias must happen only after the corresponding release succeeds.
+
+## Contributor Checklist
+
+```text
+[ ] Branch created from current main
+[ ] PR title follows Conventional Commits
+[ ] Change is focused
+[ ] Tests added or updated
+[ ] Public documentation updated
+[ ] No generated, local, or secret files committed
+[ ] CI passes
+```
