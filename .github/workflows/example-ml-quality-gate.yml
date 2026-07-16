@@ -5,12 +5,14 @@ on:
     branches:
     - main
     - feature/**
+    - ci/**
     - chore/**
     - fix/**
   pull_request:
     branches:
     - main
     - feature/**
+    - ci/**
 
 permissions:
   contents: read
